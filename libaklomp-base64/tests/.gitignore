@@ -1,6 +1,7 @@
 # Test executables.
 #
-driver
+test_base64
+benchmark
 
 # Testscript output directories (can be symlinks).
 #

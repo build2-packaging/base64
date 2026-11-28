@@ -1,0 +1,27 @@
+import libs = libaklomp-base64%lib{base64}
+
+./: exe{test_base64}: c{test_base64 codec_supported} \
+                      h{codec_supported moby_dick} $libs testscript
+
+./: exe{benchmark}: c{benchmark codec_supported} h{codec_supported} $libs \
+                    testscript
+
+# The benchmark is built but not run as a test. It times every codec at
+# buffer sizes from 1 KB to 10 MB, which takes several seconds per run in
+# unoptimized builds, and it checks no results.
+#
+exe{benchmark}: test = false
+
+# Upstream links the benchmark with librt on Linux for clock_gettime(). The
+# benchmark also uses CryptGenRandom() from advapi32 on Windows, which every
+# Windows toolchain links by default in upstream's CMake build.
+#
+switch $c.target.class, $c.target.system
+{
+  case 'linux'
+    exe{benchmark}: c.libs += -lrt
+  case 'windows', 'mingw32'
+    exe{benchmark}: c.libs += -ladvapi32
+  case 'windows'
+    exe{benchmark}: c.libs += advapi32.lib
+}

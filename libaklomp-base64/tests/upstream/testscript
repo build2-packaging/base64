@@ -1,0 +1,7 @@
+# Both executables run every codec that the library was built with, without
+# checking whether the CPU supports it (see codec_supported.c). Skip the
+# AVX512 codec, which needs AVX512 VBMI, the same as upstream's CI does.
+#
++export BASE64_TEST_SKIP_AVX512=1
+
+$* >| 2>|
