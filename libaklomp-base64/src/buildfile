@@ -10,11 +10,48 @@ include $pub
 
 pub_hdrs = $($pub/ pub_hdrs)
 
-lib{aklomp-base64}: $pub/{$pub_hdrs}
+lib{base64}: $pub/{$pub_hdrs}
+
+# CPU architecture detection. The library always compiles every codec (the
+# plain codec, all x86 SIMD codecs, and both NEON codecs). On x86 the codec
+# is chosen at runtime, on ARM at compile time (see codec_choose.c in
+# upstream). These variables only control which codecs are enabled (via
+# config.h) and given their required compile options.
+#
+x86     = $regex.match($c.target.cpu, 'i[3-6]86|x86_64')
+aarch64 = ($c.target.cpu == 'aarch64' || $c.target.cpu == 'aarch64_be')
+arm32   = $regex.match($c.target.cpu, 'arm.*')
+
+# Configuration header enabling the codecs supported by the target
+# architecture, generated from upstream's cmake/config.h.in.
+#
+# NEON32 is disabled by default, the same as upstream's BASE64_WITH_NEON32,
+# because NEON support cannot be portably detected at runtime (see README.md
+# in upstream).
+#
+h{config}: in{config}
+{
+  autoconf.flavor = cmake
+
+  BASE64_WITH_SSSE3  = ($x86     && $config.libaklomp_base64.ssse3)
+  BASE64_WITH_SSE41  = ($x86     && $config.libaklomp_base64.sse41)
+  BASE64_WITH_SSE42  = ($x86     && $config.libaklomp_base64.sse42)
+  BASE64_WITH_AVX    = ($x86     && $config.libaklomp_base64.avx)
+  BASE64_WITH_AVX2   = ($x86     && $config.libaklomp_base64.avx2)
+  BASE64_WITH_AVX512 = ($x86     && $config.libaklomp_base64.avx512)
+  BASE64_WITH_NEON32 = ($arm32   && $config.libaklomp_base64.neon32)
+  BASE64_WITH_NEON64 = ($aarch64 && $config.libaklomp_base64.neon64)
+}
 
 # Private headers and sources as well as dependencies.
 #
-lib{aklomp-base64}: {h c}{**} $impl_libs $intf_libs
+# Under arch/ only the codec.c files are translation units: the remaining
+# *.c files are #include'd by them, the same as lib_openmp.c is by lib.c.
+# tables/table_generator.c is upstream's table generator program.
+#
+lib{base64}: {h c}{** -lib_openmp -arch/** -tables/table_generator} \
+             c{arch/*/codec} h{config} $impl_libs $intf_libs
+lib{base64}: c{lib_openmp arch/** -arch/*/codec}: include = adhoc
 
 # Build options.
 #
@@ -26,28 +63,81 @@ src_pfx_src = [dir_path] $src_root/src/
 c.poptions =+ "-I$out_pfx_src" "-I$src_pfx_src" \
               "-I$out_pfx_inc" "-I$src_pfx_inc"
 
-#obja{*}: c.poptions += -DLIBAKLOMP_BASE64_STATIC_BUILD
-#objs{*}: c.poptions += -DLIBAKLOMP_BASE64_SHARED_BUILD
+# Give the internal codec functions and tables hidden visibility in the
+# shared library, as upstream does for shared builds. The public functions
+# stay visible through BASE64_EXPORT. The option is set on libs{}, which
+# passes it to the objects compiled for the shared library, and in
+# cc.coptions, so it adds to the per-codec c.coptions values below.
+#
+if ($c.class == 'gcc' && $c.target.class != 'windows')
+  libs{base64}: cc.coptions += -fvisibility=hidden
+
+# Per-codec compile options enabling the corresponding instruction set (see
+# upstream's cmake/Modules/TargetSIMDInstructionSet.cmake). Each of these
+# translation units holds one codec, which codec_choose.c only selects after
+# detecting CPU support at runtime. As in upstream, a disabled codec gets no
+# options, so it also builds with a compiler that lacks them.
+#
+# GCC and every Clang variant, clang-cl included, require the instruction
+# set to be enabled to compile its intrinsics. MSVC gets the same options as
+# in upstream, which sets none for SSSE3, SSE4.1, and SSE4.2.
+#
+if (($c.class == 'gcc' || $c.id == 'msvc-clang') && $x86)
+{
+  if $config.libaklomp_base64.ssse3
+    arch/ssse3/obj{*}: c.coptions += -mssse3
+
+  if $config.libaklomp_base64.sse41
+    arch/sse41/obj{*}: c.coptions += -msse4.1
+
+  if $config.libaklomp_base64.sse42
+    arch/sse42/obj{*}: c.coptions += -msse4.2
+
+  if $config.libaklomp_base64.avx
+    arch/avx/obj{*}: c.coptions += -mavx
+
+  if $config.libaklomp_base64.avx2
+    arch/avx2/obj{*}: c.coptions += -mavx2
+
+  if $config.libaklomp_base64.avx512
+    arch/avx512/obj{*}: c.coptions += -mavx512vl -mavx512vbmi
+}
+elif ($c.class == 'msvc' && $x86)
+{
+  if $config.libaklomp_base64.avx
+    arch/avx/obj{*}: c.coptions += /arch:AVX
+
+  if $config.libaklomp_base64.avx2
+    arch/avx2/obj{*}: c.coptions += /arch:AVX2
+
+  if $config.libaklomp_base64.avx512
+    arch/avx512/obj{*}: c.coptions += /arch:AVX512
+}
+
+if ($c.class == 'gcc' && $arm32 && $config.libaklomp_base64.neon32)
+  arch/neon32/obj{*}: c.coptions += -mfpu=neon
+
+obja{*}: c.poptions += -DBASE64_STATIC_DEFINE
+objs{*}: c.poptions += -DBASE64_EXPORTS
 
 # Export options.
 #
-lib{aklomp-base64}:
+lib{base64}:
 {
   c.export.poptions = "-I$out_pfx_inc" "-I$src_pfx_inc"
   c.export.libs = $intf_libs
 }
 
-#liba{aklomp-base64}: c.export.poptions += -DLIBAKLOMP_BASE64_STATIC
-#libs{aklomp-base64}: c.export.poptions += -DLIBAKLOMP_BASE64_SHARED
+liba{base64}: c.export.poptions += -DBASE64_STATIC_DEFINE
 
 # For pre-releases use the complete version to make sure they cannot
 # be used in place of another pre-release or the final version. See
 # the version module for details on the version.* variable values.
 #
 if $version.pre_release
-  lib{aklomp-base64}: bin.lib.version = "-$version.project_id"
+  lib{base64}: bin.lib.version = "-$version.project_id"
 else
-  lib{aklomp-base64}: bin.lib.version = "-$version.major.$version.minor"
+  lib{base64}: bin.lib.version = "-$version.major.$version.minor"
 
 # Don't install private headers.
 #

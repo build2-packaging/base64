@@ -1,8 +1,23 @@
+# Build the codecs that upstream's BASE64_WITH_* options control, with the
+# same defaults. A disabled codec is compiled as a stub that codec_choose.c
+# never selects. Each variable only has an effect on the CPU its codec is
+# for.
+#
+config [bool] config.libaklomp_base64.ssse3  ?= true
+config [bool] config.libaklomp_base64.sse41  ?= true
+config [bool] config.libaklomp_base64.sse42  ?= true
+config [bool] config.libaklomp_base64.avx    ?= true
+config [bool] config.libaklomp_base64.avx2   ?= true
+config [bool] config.libaklomp_base64.avx512 ?= true
+config [bool] config.libaklomp_base64.neon32 ?= false
+config [bool] config.libaklomp_base64.neon64 ?= true
+
 # Uncomment to suppress warnings coming from external libraries.
 #
 #c.internal.scope = current
 
 using c
+using autoconf
 
 h{*}: extension = h
 c{*}: extension = c
