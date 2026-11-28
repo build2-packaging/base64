@@ -1,2 +1,5 @@
 : 1
 location: libaklomp-base64/
+
+:
+location: aklomp-base64/

@@ -1,0 +1,7 @@
+project = aklomp-base64
+
+using version
+using config
+using test
+using install
+using dist
