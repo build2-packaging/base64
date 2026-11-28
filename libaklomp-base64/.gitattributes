@@ -1,0 +1,2 @@
+src/arch symlink=dir
+src/tables symlink=dir
