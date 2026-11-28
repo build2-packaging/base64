@@ -1,15 +1,17 @@
 : 1
 name: libaklomp-base64
-version: 0.1.0-a.0.z
+version: 0.5.3-a.0.z
 language: c
-project: build2-base64
-summary: Fast Base64 stream encoder/decoder
+project: base64
+summary: Base64 stream encoding/decoding C library
 license: BSD-2-Clause ; BSD 2-Clause "Simplified" License.
+topics: base64, binary-to-text encoding, streaming codec, SIMD
+keywords: base64 codec simd avx2 neon
 description-file: README.md
 package-description-file: PACKAGE-README.md
-url: https://example.org/upstream
-email: upstream@example.org
-package-url: https://github.com/build2-packaging/build2-base64
+url: https://github.com/aklomp/base64
+email: git@alfredklomp.com
+package-url: https://github.com/build2-packaging/base64
 package-email: packaging@build2.org ; Mailing list.
 depends: * build2 >= 0.18.0
 depends: * bpkg >= 0.18.0
