@@ -1,0 +1,11 @@
+using c
+
+# Import our own exe{aklomp-base64} to exercise the importation as well as
+# the tool itself (see also build/export.build, which this import requires).
+#
+import t = aklomp-base64%exe{aklomp-base64}
+testscript{*}: test = $t
+
+# The test target for cross-testing (running tests under Wine, etc).
+#
+test.target = $c.target

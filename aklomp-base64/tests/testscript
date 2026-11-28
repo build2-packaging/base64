@@ -1,0 +1,21 @@
+: encode
+:
+echo 'Hello, World!' | $* >'SGVsbG8sIFdvcmxkIQo='
+
+: decode
+:
+echo 'SGVsbG8sIFdvcmxkIQo=' | $* -d >'Hello, World!'
+
+: roundtrip
+:
+{
+  cat <<EOI >=input
+  base64 command line utility smoke test payload
+  EOI
+
+  $* input >=input.b64
+
+  $* -d input.b64 >=output
+
+  diff input output
+}
