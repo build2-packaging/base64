@@ -117,6 +117,23 @@ elif ($c.class == 'msvc' && $x86)
 if ($c.class == 'gcc' && $arm32 && $config.libaklomp_base64.neon32)
   arch/neon32/obj{*}: c.coptions += -mfpu=neon
 
+# With _MSC_VER defined, which clang targeting MSVC and clang-cl both do,
+# the __cpuid_count macro in codec_choose.c assigns all four registers, and
+# codec_choose_x86() never reads eax and edx (-Wunused-but-set-variable).
+# This is an obj{} pattern rather than a target declaration, so the objs{}
+# member still receives the libs{} options above.
+#
+if ($c.target.system == 'win32-msvc' && ($c.id.type == 'clang' || \
+                                          $c.id == 'msvc-clang'))
+  obj{~'/codec_choose/'}: c.coptions += -Wno-unused-but-set-variable
+
+# With MSVC the same macro declares an info array that hides the one that
+# codec_choose_x86() declares (C4456). Upstream's build disables this
+# warning as well.
+#
+if ($c.id == 'msvc')
+  obj{~'/codec_choose/'}: c.coptions += /wd4456
+
 obja{*}: c.poptions += -DBASE64_STATIC_DEFINE
 objs{*}: c.poptions += -DBASE64_EXPORTS
 

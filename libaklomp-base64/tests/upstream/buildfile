@@ -25,3 +25,32 @@ switch $c.target.class, $c.target.system
   case 'windows'
     exe{benchmark}: c.libs += advapi32.lib
 }
+
+# benchmark.c passes the size_t buffer size and the char buffer to
+# CryptGenRandom(), which takes a DWORD and a BYTE pointer (C4267 and C4057
+# with MSVC, -Wpointer-sign otherwise). The buffer is 10 MB, so its size
+# fits in a DWORD, and it only receives random bytes, so neither conversion
+# changes the result.
+#
+if ($c.target.class == 'windows')
+{
+  if ($c.id == 'msvc')
+    obje{benchmark}: c.coptions += /wd4267 /wd4057
+  else
+    obje{benchmark}: c.coptions += -Wno-pointer-sign
+}
+
+# codec_supported.c calls sprintf() and getenv(), which the Microsoft C
+# runtime declares deprecated (C4996 and -Wdeprecated-declarations). The
+# sprintf() output is at most 23 characters plus the terminator, written to
+# a 32 byte buffer, and getenv() only reads the environment. The define is
+# the one the warning message names.
+#
+if ($c.target.system == 'win32-msvc')
+  obje{codec_supported}: c.poptions += -D_CRT_SECURE_NO_WARNINGS
+
+# test_base64.c and benchmark.c define main() without a prototype
+# (-Wstrict-prototypes, which Clang enables with -pedantic).
+#
+if ($c.id.type == 'clang' || $c.id == 'msvc-clang')
+  obje{test_base64 benchmark}: c.coptions += -Wno-strict-prototypes
