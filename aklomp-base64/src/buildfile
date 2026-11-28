@@ -1,5 +1,4 @@
-libs =
-#import libs += libhello%lib{hello}
+import libs = libaklomp-base64%lib{base64}
 
 exe{aklomp-base64}: {h c}{**} $libs testscript
 

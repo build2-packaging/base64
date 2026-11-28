@@ -1,9 +1,10 @@
-: basics
+: help
 :
-$* 'World' >'Hello, World!'
+$* --help | sed -n -e 's/^Usage: .* \[OPTION\]\.\.\. \[FILE\]$/usage/p' >'usage'
 
-: missing-name
+: unknown-option
 :
-$* 2>>EOE != 0
-error: missing name
+$* -x 2>>~/EOE/ != 0
+/.*: unknown option 'x'/
+/.*/*
 EOE
