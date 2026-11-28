@@ -1,9 +1,11 @@
-# aklomp-base64 - Fast Base64 stream encoder/decoder
+# aklomp-base64 - Base64 stream encoding/decoding command line utility
 
-This is a `build2` package for the [`<UPSTREAM-NAME>`](https://<UPSTREAM-URL>)
-executable. It is a <SUMMARY-OF-FUNCTIONALITY>.
-
-Note that the `aklomp-base64` executable in this package provides `build2` metadata.
+This is a `build2` package for the [`base64`](https://github.com/aklomp/base64)
+executable. It is a command line utility that encodes or decodes a file or
+standard input with the `base64` C library (see the `libaklomp-base64`
+package). Upstream installs it as `base64`. This package names it
+`aklomp-base64`, the same as Debian, because the GNU Coreutils `base64`
+executable already has that name.
 
 
 ## Usage
@@ -13,13 +15,13 @@ To start using `aklomp-base64` in your project, add the following build-time
 appropriate:
 
 ```
-depends: * aklomp-base64 ^<VERSION>
+depends: * aklomp-base64 ^0.5.3
 ```
 
 Then import the executable in your `buildfile`:
 
 ```
-import! [metadata] <TARGET> = aklomp-base64%exe{<TARGET>}
+import aklomp_base64 = aklomp-base64%exe{aklomp-base64}
 ```
 
 
@@ -28,18 +30,12 @@ import! [metadata] <TARGET> = aklomp-base64%exe{<TARGET>}
 This package provides the following importable targets:
 
 ```
-exe{<TARGET>}
+exe{aklomp-base64}
 ```
 
-<DESCRIPTION-OF-IMPORTABLE-TARGETS>
+The command line utility. Run it with `--help` for the list of options.
 
 
 ## Configuration variables
 
-This package provides the following configuration variables:
-
-```
-[bool] config.aklomp_base64.<VARIABLE> ?= false
-```
-
-<DESCRIPTION-OF-CONFIG-VARIABLES>
+This package provides no configuration variables.
