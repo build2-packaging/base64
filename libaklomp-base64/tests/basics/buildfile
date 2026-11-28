@@ -1,0 +1,3 @@
+import libs = libaklomp-base64%lib{aklomp-base64}
+
+exe{driver}: {h c}{**} $libs testscript{**}
