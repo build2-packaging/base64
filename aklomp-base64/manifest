@@ -1,6 +1,6 @@
 : 1
 name: aklomp-base64
-version: 0.5.3-a.0.z
+version: 0.5.3
 language: c
 project: base64
 summary: Base64 stream encoding/decoding command line utility
